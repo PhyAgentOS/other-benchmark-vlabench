@@ -1,0 +1,127 @@
+host: 127.0.0.1
+port: 19133
+joint_order: []
+image_input_ids: []
+readiness:
+  require_proprio_state: false
+  require_images: false
+tools:
+  enabled: true
+  lease_ttl_ms: 300000
+  invoke_timeout_ms: 25200000
+  request_input_id: tool_request
+  response_output_id: tool_response
+  specs:
+    - tool_id: vlabench.benchmark.describe
+      implementation_id: vlabench.benchmark
+      endpoint_id: benchmark.controller
+      operation: describe
+      semantics: query
+      description: >-
+        Read the live VLABench benchmark capability whitelist (suite, suites,
+        policy_id, task table, joint/camera identifiers, action_dim, defaults
+        and limits) directly from the node. Query before planning a run.
+      input_schema:
+        type: object
+        additionalProperties: false
+        properties:
+          suite:
+            type: string
+      output_schema:
+        type: object
+        additionalProperties: true
+        properties:
+          benchmark: {type: string}
+          suite: {type: string}
+          suites: {type: array}
+          policy_id: {type: string}
+          action_dim: {type: integer}
+          num_tasks: {type: integer, minimum: 0}
+          tasks: {type: array}
+          joint_names: {type: array}
+          camera_ids: {type: array}
+          defaults: {type: object}
+          limits: {type: object}
+      readiness: []
+    - tool_id: vlabench.benchmark.run
+      implementation_id: vlabench.benchmark
+      endpoint_id: benchmark.controller
+      operation: run
+      semantics: session
+      description: >-
+        Run one bounded VLABench evaluation batch. Start admits a Session; stop
+        takes effect at the episode boundary. Always fetch the terminal result.
+      input_schema:
+        type: object
+        additionalProperties: false
+        properties:
+          suite:
+            type: string
+          task_ids:
+            oneOf:
+              - type: "null"
+              - type: array
+                minItems: 1
+                items: {type: integer, minimum: 0}
+          init_state_ids:
+            oneOf:
+              - type: "null"
+              - type: array
+                minItems: 1
+                items: {type: integer, minimum: 0}
+          num_runs: {type: integer, minimum: 1}
+          max_steps: {type: integer, minimum: 1, maximum: 600}
+          seed: {type: integer, minimum: 0}
+      output_schema:
+        type: object
+        additionalProperties: false
+        required:
+          - run_id
+          - status
+          - completed_episodes
+          - total_episodes
+          - success_rate
+          - result_file
+          - failure_summary
+        properties:
+          run_id: {type: string}
+          status:
+            enum: [succeeded, failed, partial, stopped]
+          completed_episodes: {type: integer, minimum: 0}
+          total_episodes: {type: integer, minimum: 1}
+          success_rate:
+            type: [number, "null"]
+            minimum: 0
+            maximum: 1
+          result_file: {type: string}
+          failure_summary:
+            type: [string, "null"]
+      readiness: []
+    - tool_id: vlabench.policy
+      implementation_id: lerobot.smolvla
+      endpoint_id: policy.runner
+      operation: serve
+      semantics: session
+      description: >-
+        Hold the resident SmolVLA (lerobot/smolvla_vlabench via lerobot_infer)
+        service. Start this Session before vlabench.benchmark.run and stop it
+        when evaluation finishes. Takes no arguments.
+      input_schema:
+        type: object
+        properties: {}
+        additionalProperties: false
+      output_schema:
+        type: object
+        additionalProperties: true
+        properties:
+          status: {type: string}
+          policy_id: {type: string}
+          reason: {type: string}
+      readiness: []
+  providers:
+    - endpoint_id: benchmark.controller
+      input_id: benchmark_tool_in
+      output_id: benchmark_tool_out
+    - endpoint_id: policy.runner
+      input_id: policy_tool_in
+      output_id: policy_tool_out

@@ -1,0 +1,55 @@
+benchmark: vlabench
+suite: primitive
+suites:
+  - primitive
+  - composite
+  - track_1_in_distribution
+  - track_2_cross_category
+  - track_3_common_sense
+  - track_4_semantic_instruction
+  - track_6_unseen_texture
+
+robot: franka
+control_mode: eef_abs
+gripper_mode: threshold
+gripper_open_threshold: 0.1
+
+# VLABench dm_env renders 4 cameras: right (0), left (1), front (2), wrist (3).
+# dataflow.yaml routes front/right/wrist -> policy image/front, image/right, image/wrist
+# to match lerobot/smolvla_vlabench's dataset camera order (camera1/camera2/camera3).
+camera_height: 224
+camera_width: 224
+camera_map:
+  image/camera1: right
+  image/camera2: left
+  image/camera3: front
+  image/wrist: wrist
+
+serve: true
+task_ids: "0"
+init_state_ids: "0"
+num_runs: 1
+episodes_per_task: 10
+seed: 0
+max_steps: 500
+max_steps_by_suite:
+  primitive: 500
+  composite: 500
+  track_1_in_distribution: 200
+  track_2_cross_category: 200
+  track_3_common_sense: 200
+  track_4_semantic_instruction: 200
+  track_6_unseen_texture: 200
+max_total_episodes: 50
+max_max_steps: 600
+reset_wait_step: 10
+max_substeps: 1
+qpos_tolerance: 0.01
+ik_max_steps: 100
+max_reset_attempts: 20
+
+policy_id: smolvla_vlabench
+send_instruction: true
+assets_dir: null
+record_dir: results/videos
+result_dir: results

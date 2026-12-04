@@ -1,0 +1,88 @@
+manifest_version: 2
+name: vlabench
+version: "0.1.0"
+description: Run the VLABench manipulation benchmark (MuJoCo/dm_control, Franka Panda) through Forge Query/Session tools with LeRobot policies (SmolVLA, Pi0.5).
+skill_document: SKILL.md
+gateway_url: http://127.0.0.1:19133
+required_tools:
+  - vlabench.benchmark.describe
+  - vlabench.benchmark.run
+  - vlabench.policy
+profiles:
+  smolvla:
+    dataflow: profiles/smolvla/dataflow.yaml
+    startup_timeout_s: 1200
+    required_binaries:
+      - gateway
+      - vlabench_benchmark
+      - lerobot_infer
+    required_assets:
+      - profiles/smolvla/gateway.yaml
+      - profiles/smolvla/benchmark.yaml
+      - profiles/smolvla/policy.yaml
+      - weights.yaml
+      - scripts/prepare.py
+      - scripts/launch_policy.sh
+    required_environment:
+      - CUDA_VISIBLE_DEVICES
+    environment:
+      PYTHONNOUSERSITE: "1"
+      PAOS_SKILL_NAME: vlabench
+      PAOS_SKILL_VERSION: "0.1.0"
+      MUJOCO_GL: egl
+      PYOPENGL_PLATFORM: egl
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_XET: "1"
+  pi05:
+    dataflow: profiles/pi05/dataflow.yaml
+    startup_timeout_s: 1200
+    required_binaries:
+      - gateway
+      - vlabench_benchmark
+      - lerobot_infer
+    required_assets:
+      - profiles/pi05/gateway.yaml
+      - profiles/pi05/benchmark.yaml
+      - profiles/pi05/policy.yaml
+      - weights.yaml
+      - scripts/prepare.py
+      - scripts/launch_policy.sh
+    required_environment:
+      - CUDA_VISIBLE_DEVICES
+    environment:
+      PYTHONNOUSERSITE: "1"
+      PAOS_SKILL_NAME: vlabench
+      PAOS_SKILL_VERSION: "0.1.0"
+      MUJOCO_GL: egl
+      PYOPENGL_PLATFORM: egl
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_XET: "1"
+artifacts:
+  resolver: registry
+  nodes:
+    gateway:
+      artifact_id: gateway-1.1.0-linux-x86_64
+      version: "1.1.0"
+      platform: linux
+      arch: x86_64
+      artifact_type: executable_tar_gz
+      entrypoint: gateway
+      sha256: bb42c141b299a854fed2ff31f20be5b83551c7c47a30bce06fccd717da202387
+    vlabench_benchmark:
+      # Replace sha256 after building and verifying on Linux x86_64 via scripts/build_node_bundle.py
+      artifact_id: vlabench_benchmark-0.1.0-linux-x86_64
+      version: "0.1.0"
+      platform: linux
+      arch: x86_64
+      artifact_type: directory_tar_gz
+      entrypoint: vlabench_benchmark
+      sha256: REPLACE_WITH_BUILT_NODE_SHA256
+    lerobot_infer:
+      # Platform-verified Forge 1.x lerobot_infer 1.3.4 (key matches required_binaries)
+      artifact_id: lerobot_infer-1.3.4-linux-x86_64
+      version: "1.3.4"
+      platform: linux
+      arch: x86_64
+      artifact_type: directory_tar_gz
+      entrypoint: lerobot_infer
+      sha256: b6e5f49d137399a1a1da0d79e57bd48fb7ef956c3b566553c7fa427dc6222587

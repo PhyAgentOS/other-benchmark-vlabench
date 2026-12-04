@@ -1,0 +1,29 @@
+[project]
+name = "forge-benchmark-vlabench"
+version = "0.1.0"
+description = "Standalone VLABench benchmark node for Forge 1.x"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dora-rs==0.4.1",
+    "forge-msgs==1.2.0",
+    "forge-tool[dora]==1.0.0",
+    "numpy",
+    "pyarrow",
+    "pyyaml>=6.0",
+    # VLABench + MuJoCo / dm_control / rrt-algorithms are locked in the
+    # self-contained node runtime manifest (`nodes/vlabench_benchmark/pyproject.toml`).
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<9",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "_core/tests", "bench_tool/tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false

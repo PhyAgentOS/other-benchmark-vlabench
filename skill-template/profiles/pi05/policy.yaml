@@ -1,0 +1,39 @@
+mode: session_endpoint
+action_trigger: observation
+# Pi0.5 inference (lerobot_infer 1.3.4) for VLABench Franka 7D robot-frame EEF.
+# Checkpoint: VLABench/pi05-primitive-10task (converted from OpenPI Orbax -> LeRobot Pi0.5).
+# Chunk size = 10, n_action_steps = 5 (matching official Shiduo-zh/openpi replan_steps=5),
+# relative actions (excluding gripper) + QUANTILES normalization handled inside lerobot_infer.
+
+joints:
+  - {name: eef_pos_x, mode: position}
+  - {name: eef_pos_y, mode: position}
+  - {name: eef_pos_z, mode: position}
+  - {name: eef_euler_x, mode: position}
+  - {name: eef_euler_y, mode: position}
+  - {name: eef_euler_z, mode: position}
+  - {name: gripper, mode: position}
+
+policy:
+  type: pi05
+  policy_id: pi05_vlabench
+  auto_start: false
+  instruction: ""          # Overridden per episode via policy_command set_instruction
+  inference_mode: sync
+  device: cuda
+  compile_model: false
+  gradient_checkpointing: false
+  use_amp: false
+  n_action_steps: 5
+  num_inference_steps: 10
+  pretrained_path: ${VLABENCH_PI05_MODEL_DIR}
+  tokenizer_path: ${VLABENCH_PI05_MODEL_DIR}
+
+image_inputs:
+  # OpenPI VLABenchInputs camera order:
+  #   base_0_rgb        = image        (VLABench rgb[2] = front)
+  #   left_wrist_0_rgb  = second_image (VLABench rgb[0] = right)
+  #   right_wrist_0_rgb = wrist_image  (VLABench rgb[3] = wrist)
+  image/front: image
+  image/right: second_image
+  image/wrist: wrist_image

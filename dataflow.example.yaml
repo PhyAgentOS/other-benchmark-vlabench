@@ -1,0 +1,73 @@
+# Example Dora dataflow (Forge 1.x): gateway <-> vlabench_benchmark <-> lerobot_infer
+#
+# For local autorun without Gateway, remove the `gateway` node, set `serve: false`
+# in `benchmark.yaml`, and drop `tool_in` / `tool_out` from `vlabench_benchmark`.
+#
+# Run:
+#   BENCHMARK_CONFIG=./benchmark.yaml dora run dataflow.example.yaml
+nodes:
+  - id: gateway
+    path: ${FORGE_RUNTIME_BIN}/gateway
+    args: --config gateway.yaml
+    inputs:
+      tick: dora/timer/millis/50
+      benchmark_tool_in:
+        source: vlabench_benchmark/tool_out
+        queue_size: 32
+      policy_tool_in:
+        source: policy/tool_out
+        queue_size: 32
+    outputs:
+      - tool_response
+      - benchmark_tool_out
+      - policy_tool_out
+
+  - id: vlabench_benchmark
+    path: ${FORGE_RUNTIME_BIN}/vlabench_benchmark
+    env:
+      BENCHMARK_CONFIG: benchmark.yaml
+      MUJOCO_GL: egl
+      PYOPENGL_PLATFORM: egl
+    inputs:
+      tick: dora/timer/millis/1000
+      tool_in:
+        source: gateway/benchmark_tool_out
+        queue_size: 32
+      action:
+        source: policy/action
+        queue_size: 32
+    outputs:
+      - tool_out
+      - proprio_state
+      - image/camera1
+      - image/camera2
+      - image/camera3
+      - image/wrist
+      - policy_command
+      - benchmark_status
+      - benchmark_result
+
+  - id: policy
+    path: ${FORGE_RUNTIME_BIN}/lerobot_infer
+    args: infer --config policy.yaml
+    env:
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_XET: "1"
+      HF_HOME: ~/.PhyAgentOS/weights/vlabench/hf_home
+    inputs:
+      tick: dora/timer/millis/20
+      tool_in:
+        source: gateway/policy_tool_out
+        queue_size: 32
+      policy_command:
+        source: vlabench_benchmark/policy_command
+        # Must be deep enough to retain back-to-back reset_scene + set_instruction.
+        queue_size: 32
+      proprio_state: vlabench_benchmark/proprio_state
+      image/front: vlabench_benchmark/image/camera3
+      image/right: vlabench_benchmark/image/camera1
+      image/wrist: vlabench_benchmark/image/wrist
+    outputs:
+      - tool_out
+      - action
+      - policy_command_status
