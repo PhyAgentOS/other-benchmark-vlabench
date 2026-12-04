@@ -1,0 +1,29 @@
+mode: session_endpoint
+action_trigger: observation
+# SmolVLA inference (lerobot_infer 1.3.4) for VLABench Franka 7D robot-frame EEF.
+# Checkpoint: lerobot/smolvla_vlabench (native LeRobot safetensors, chunk_size=50, n_action_steps=50).
+# Joint names match vlabench_benchmark `STATE_JOINTS` verbatim.
+
+joints:
+  - {name: eef_pos_x, mode: position}
+  - {name: eef_pos_y, mode: position}
+  - {name: eef_pos_z, mode: position}
+  - {name: eef_euler_x, mode: position}
+  - {name: eef_euler_y, mode: position}
+  - {name: eef_euler_z, mode: position}
+  - {name: gripper, mode: position}
+
+policy:
+  type: smolvla
+  policy_id: smolvla_vlabench
+  auto_start: false
+  instruction: ""          # Overridden per episode via policy_command set_instruction
+  device: cuda
+  pretrained_path: ~/.PhyAgentOS/weights/vlabench/smolvla_vlabench
+
+image_inputs:
+  # Maps VLABench front/right/wrist (rgb[2]/rgb[0]/rgb[3]) to lerobot/smolvla_vlabench
+  # visual keys camera1/camera2/camera3 (matching policy_preprocessor rename_map).
+  image/front: camera1
+  image/right: camera2
+  image/wrist: camera3

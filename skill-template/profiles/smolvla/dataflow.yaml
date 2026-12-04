@@ -1,0 +1,66 @@
+nodes:
+  - id: gateway
+    path: ${FORGE_RUNTIME_BIN}/gateway
+    args: --config gateway.yaml
+    inputs:
+      tick: dora/timer/millis/50
+      benchmark_tool_in:
+        source: vlabench_benchmark/tool_out
+        queue_size: 32
+      policy_tool_in:
+        source: policy/tool_out
+        queue_size: 32
+    outputs:
+      - tool_response
+      - benchmark_tool_out
+      - policy_tool_out
+
+  - id: vlabench_benchmark
+    path: ${FORGE_RUNTIME_BIN}/vlabench_benchmark
+    env:
+      BENCHMARK_CONFIG: benchmark.yaml
+      MUJOCO_GL: egl
+      PYOPENGL_PLATFORM: egl
+    inputs:
+      tick: dora/timer/millis/1000
+      tool_in:
+        source: gateway/benchmark_tool_out
+        queue_size: 32
+      action:
+        source: policy/action
+        queue_size: 32
+    outputs:
+      - tool_out
+      - proprio_state
+      - image/camera1
+      - image/camera2
+      - image/camera3
+      - image/wrist
+      - policy_command
+      - benchmark_status
+      - benchmark_result
+
+  - id: policy
+    path: ${PAOS_SKILL_ROOT}/scripts/launch_policy.sh
+    args: infer --config policy.yaml
+    env:
+      VLABENCH_PROFILE: smolvla
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_XET: "1"
+      HF_HOME: ~/.PhyAgentOS/weights/vlabench/hf_home
+    inputs:
+      tick: dora/timer/millis/20
+      tool_in:
+        source: gateway/policy_tool_out
+        queue_size: 32
+      policy_command:
+        source: vlabench_benchmark/policy_command
+        queue_size: 32
+      proprio_state: vlabench_benchmark/proprio_state
+      image/front: vlabench_benchmark/image/camera3
+      image/right: vlabench_benchmark/image/camera1
+      image/wrist: vlabench_benchmark/image/wrist
+    outputs:
+      - tool_out
+      - action
+      - policy_command_status

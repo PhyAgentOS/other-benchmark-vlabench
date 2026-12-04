@@ -1,0 +1,85 @@
+# VLABench Skill weights & simulation assets manifest.
+#
+# Weights paths are relative to VLABENCH_WEIGHTS_DIR (default: ~/.PhyAgentOS/weights/vlabench/).
+# Simulation mesh assets live under VLABENCH_ASSETS_DIR (default: ~/.PhyAgentOS/cache/vlabench/assets/).
+# Node artifacts NEVER bundle weights or the 12 GB mesh assets.
+
+- weight_id: smolvla-vlabench
+  profile: smolvla
+  role: checkpoint
+  family: smolvla
+  paradigm: vla
+  benchmark: vlabench
+  embodiment: franka
+  path: smolvla_vlabench
+  source:
+    kind: huggingface
+    repo_id: lerobot/smolvla_vlabench
+    revision: 7ef370813eb35823caa94088b50f5389a51e4c47
+  trained_on: "VLABench Franka 7D robot-frame EEF (pos+euler_xyz+gripper), 3 cameras (front/right/wrist -> camera1/2/3), native LeRobot safetensors"
+  released: true
+  notes: "Official HuggingFace LeRobot SmolVLA checkpoint for VLABench (chunk_size=50, n_action_steps=50, 224x224 visual inputs)."
+
+- weight_id: smolvlm2-500m-video-instruct
+  profile: smolvla
+  role: backbone
+  family: smolvlm2
+  paradigm: vla
+  benchmark: vlabench
+  embodiment: franka
+  path: hf_home/hub/models--HuggingFaceTB--SmolVLM2-500M-Video-Instruct/snapshots/7b375e1b73b11138ff12fe22c8f2822d8fe03467
+  hf_cache: true
+  source:
+    kind: huggingface
+    repo_id: HuggingFaceTB/SmolVLM2-500M-Video-Instruct
+    revision: 7b375e1b73b11138ff12fe22c8f2822d8fe03467
+  released: true
+  notes: "VLM backbone & tokenizer loaded by SmolVLA offline via HF_HOME + HF_HUB_OFFLINE=1."
+
+- weight_id: vlabench-sim-assets
+  profile: shared
+  role: sim_assets
+  family: vlabench
+  paradigm: sim
+  benchmark: vlabench
+  embodiment: franka
+  path: ~/.PhyAgentOS/cache/vlabench/assets
+  source:
+    kind: huggingface_dataset
+    repo_id: jirufengyu/VLABench_assets
+    revision: 9723a6b75cba70cd368c97a9ab17399a191deaff
+    fallback_repo_id: lerobot/vlabench-assets
+    fallback_revision: 08d7a4479a55c8fbb89ac0fd6fcf06e53d65b4a4
+  released: true
+  notes: "VLABench external MuJoCo meshes and scenes (obj/ + scenes/, ~6.0 GB zipped -> ~12 GB extracted). Overridable via VLABENCH_ASSETS_DIR or ~/.PhyAgentOS/benchmarks.yaml; set VLABENCH_ASSETS_SOURCE=lerobot for per-file HF tree."
+
+- weight_id: pi05-vlabench-primitive-10task
+  profile: pi05
+  role: checkpoint
+  family: pi05
+  paradigm: vla
+  benchmark: vlabench
+  embodiment: franka
+  path: pi05_primitive_10task/lerobot
+  source:
+    kind: huggingface
+    repo_id: VLABench/pi05-primitive-10task
+    revision: f658a8bec8107510b15149e059647a93f3742d1a
+  trained_on: "VLABench official 10 primitive tasks (5000 episodes), 3 cameras (front/right/wrist -> image/second_image/wrist_image), 7D robot-frame EEF delta actions (excluding gripper), QUANTILES, chunk_size=10, n_action_steps=5"
+  released: true
+  notes: "Official VLABench Pi0.5 checkpoint (published in OpenPI Orbax format; converted to native LeRobot 0.7 Pi0.5 bfloat16 safetensors with Pi0NewLineProcessor for discrete_state_input=False)."
+
+- weight_id: paligemma-3b-pt-224-tokenizer
+  profile: pi05
+  role: tokenizer
+  family: paligemma
+  paradigm: vla
+  benchmark: vlabench
+  embodiment: franka
+  path: paligemma_3b_pt_224_tokenizer
+  source:
+    kind: huggingface
+    repo_id: google/paligemma-3b-pt-224
+    revision: 35e4f46485b4d07967e7e9935bc3786aad50687c
+  released: true
+  notes: "Gated PaliGemma tokenizer files (tokenizer.json, tokenizer.model, tokenizer_config.json, special_tokens_map.json) copied into Pi0.5 checkpoint directories for offline HF_HUB_OFFLINE=1 inference."
